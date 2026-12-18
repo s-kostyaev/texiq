@@ -50,9 +50,13 @@ when it truncates. Use slicing before `--all-results` whenever possible.
 | Signal | Meaning | Next action |
 | --- | --- | --- |
 | `E_QUERY_PARSE` | malformed query | use the byte position and supplied grammar hint |
-| `E_QUERY_TYPE` | selector/expression received the wrong value kind | inspect the previous stage or remove it |
-| `E_NODE_NOT_FOUND` | exact node lookup missed | run `.search("term")` or `.nodes | map(.name)` |
-| `E_MANUAL_RESOLVE` | manual/path was not found | inspect `texiq dir '.manuals'`, pass `-d DIR`, or use `--emacs` for an Emacs-only manual |
+| `E_QUERY_TYPECHECK` | static selector, scope, or pipeline stage mismatch | follow the reported stage, scope, and hint |
+| `E_QUERY_TYPE` | runtime expression or value type mismatch | fix the expression operand or field type |
+| `E_NODE_NOT_FOUND` | exact node lookup missed | check any suggested close node names, or run `.search("term")` / `.nodes \| map(.name)` |
+| `E_MANUAL_RESOLVE` | manual or path was not found | inspect `texiq dir '.manuals'`, pass `-d DIR`, prefix local files with `./`, or use `--emacs` |
+| `E_IO_ERROR` | unreadable file or invalid gzip stream | verify permissions and gzip integrity |
+| `E_LIMIT_EXCEEDED` | file size or split-part count exceeded loader bounds | inspect manual size or split structure |
+| `E_INFO_PARSE` | invalid Info structure or `Indirect:` table | regenerate or repair the manual |
 | `E_EMACS_INFO` | `emacsclient` could not provide active directories | start the server or use explicit `-d DIR` paths |
 | exit `3` | strict parse coverage failure | narrow scope or repair the named manual |
 

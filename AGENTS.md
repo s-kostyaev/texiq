@@ -33,12 +33,20 @@ mirror these documents into this file.
 
 ## Required checks
 
-Run before treating a change as complete:
+Run before treating a change as complete (`Makefile` wraps these as `make build`,
+`make test`, `make smoke`, and `make check`):
+
+```sh
+make check
+```
+
+Or individually:
 
 ```sh
 dune build
 dune runtest
 dune fmt
+scripts/smoke_test.sh _build/default/bin/main.exe
 git diff --check
 ```
 

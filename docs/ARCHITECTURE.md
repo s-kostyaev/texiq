@@ -55,9 +55,9 @@ Scope resolver -------- explicit path / Info name / merged directory
 
 ```text
 Diagnostic       stable codes, evidence, hints, and exit classification
-Emacs_info       bounded emacsclient adapter for active Info-directory-list
+Emacs_info       bounded headless emacsclient adapter for active Info-directory-list
 Info_path        INFOPATH expansion, defaults, precedence, and explicit -d
-Source           path/name resolution and source identity
+Source           explicit path vs Info-path resolution, Indirect bounds, and realpath identity
 Compression      transparent bounded decompression
 Dir_parser       categories and entries from one directory file
 Catalog          deterministic merge, deduplication, and registered manuals
@@ -65,13 +65,12 @@ Info_id          normalized manual/node/anchor identifiers
 Info_parser      byte-oriented state machine for one logical manual
 Manual           immutable parsed document and byte/line indexes
 Graph            node/menu/navigation/xref edges and tree projection
-Search           literal/regex matching, snippets, and global traversal
+Search           literal/regex matching, UTF-8-safe bounded snippets, and validation
 Query_ast        typed query representation
 Query_parser     lexer and recursive-descent parser
-Query_typecheck  selector and field compatibility before evaluation
+Query_typecheck  shared scope-tagged selector registry and stage typechecker
 Query_eval       pure transformations over typed values
-Render_text      bounded agent-readable output
-Render_json      versioned JSON and JSONL contracts
+Render           bounded text, versioned JSON, and JSONL output with recursive caps
 Engine           orchestration without terminal side effects
 Cli              Command terms, stderr/stdout, and process exit status
 ```
@@ -84,28 +83,29 @@ and remain straightforward to test.
 
 ```text
 Catalog
-  sources       : Catalog_source.t list
-  categories    : Category.t list
-  entries       : Catalog_entry.t list
-  manuals       : Manual_ref.t list
+  sources       : Catalog.Source.t list
+  categories    : Catalog.Category.t list
+  entries       : Catalog.Entry.t list
+  manuals       : Catalog.Manual_ref.t list
   diagnostics   : Diagnostic.t list
 
 Manual
-  id            : Manual_id.t
+  id            : Info_id.Manual.t
   source        : Source.t
   encoding      : string option
-  preamble      : Byte_range.t option
-  nodes         : Node.t array
-  node_by_name  : Node_id.t -> Node.t Or_error.t
-  anchors       : Anchor.t list
-  diagnostics   : Diagnostic.t list
+  preamble      : string option
+  nodes         : Manual.Node.t list
+  node_by_name  : Info_id.Node.t -> Manual.Node.t Or_error.t
+  anchors       : Manual.Anchor.t list
+  diagnostics   : Manual.Diagnostic.t list
 
 Node
-  id/header     : node identity and Next/Prev/Up targets
+  header        : node identity and Next/Prev/Up targets
   bytes/lines   : exact body ranges
-  menus         : Menu_entry.t list
-  xrefs         : Xref.t list
-  indices       : Index_entry.t list
+  menus         : Manual.Menu_entry.t list
+  xrefs         : Manual.Xref.t list
+  indices       : Manual.Index_entry.t list
+  anchors       : Manual.Anchor.t list
 ```
 
 Persisted JSON schemas and future cache formats must live under explicit
@@ -143,8 +143,14 @@ invariants.
 - Read-only in v1.
 - No network access.
 - No automatic traversal of external-manual xrefs.
-- Emacs integration is explicit, read-only, bounded by the client timeout, and
-  never evaluates project- or user-provided Lisp.
-- Decompression and snippet sizes are bounded.
+- Emacs integration is explicit, read-only, headless (`--alternate-editor=false`,
+  `ALTERNATE_EDITOR` stripped from child env), drains stdout/stderr concurrently
+  under hard byte and timeout caps, and never evaluates project- or
+  user-provided Lisp.
+- Explicit filesystem paths (starting with `/`, `./`, or `../`) are permitted
+  only for CLI scopes, never for catalog manual IDs; `Indirect:` part paths may
+  not contain `..` or escape the manual directory.
+- Decompression, rendered collection/tree budgets, and match/snippet sizes are
+  bounded.
 - Symlinks and duplicate source directories are normalized explicitly.
 - Errors include source identity without dumping arbitrary manual content.
