@@ -1,6 +1,7 @@
 # Implementation plan
 
-Status: complete for v1.0.0.
+Status: complete for v1.1.0 (core pipeline in v1.0.0; `--emacs` integration and
+boundary/output hardening in v1.1.0).
 
 Stages are ordered vertical slices. A stage is complete only when its checks,
 fixtures, documentation updates, and acceptance scenario pass.

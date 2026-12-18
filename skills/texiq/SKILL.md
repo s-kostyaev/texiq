@@ -85,20 +85,22 @@ texiq --format json texinfo '.search("tag table")[0:5]'
 
 ## Recover from Errors
 
-1. On `E_NODE_NOT_FOUND`, list node names or search the manual, then retry with
-   the exact returned name.
-2. On `E_QUERY_PARSE` or `E_QUERY_TYPECHECK`, follow the reported stage and
-   hint; change only the invalid expression.
+1. On `E_NODE_NOT_FOUND`, check any suggested close node names in the hint, or
+   list node names / search the manual, then retry with the exact returned name.
+2. On `E_QUERY_PARSE`, `E_QUERY_TYPECHECK`, or `E_QUERY_TYPE`, follow the
+   reported stage and hint; change only the invalid expression.
 3. On `E_MANUAL_RESOLVE`, inspect `texiq dir '.manuals | map(.name)'`, verify
-   `INFOPATH`, pass `-d DIR`, or retry with `--emacs` when the manual is visible
-   in Emacs Info.
-4. On `E_EMACS_INFO`, verify that the Emacs server is running and
+   `INFOPATH`, pass `-d DIR`, prefix local files outside `INFOPATH` with `./`,
+   or retry with `--emacs` when the manual is visible in Emacs Info.
+4. On `E_IO_ERROR` or `E_LIMIT_EXCEEDED`, inspect file permissions, gzip
+   validity, or loader size/part limits.
+5. On `E_EMACS_INFO`, verify that the Emacs server is running and
    `emacsclient` can connect; otherwise omit `--emacs` and pass explicit
    directories.
-5. On exit `2`, fix the path, permissions, compression, or resolution problem.
-6. On exit `3`, treat the manual as structurally incomplete. Use best-effort
-   mode only when partial coverage is acceptable; use `--strict` when complete
-   parsing is required.
+6. On exit `2`, fix the path, permissions, compression, or resolution problem.
+7. On exit `3` (`E_INFO_PARSE` or strict coverage warnings), treat the manual as
+   structurally incomplete. Use best-effort mode only when partial coverage is
+   acceptable; use `--strict` when complete parsing is required.
 
 Do not silently replace a failed exact node lookup with a whole-manual dump.
 

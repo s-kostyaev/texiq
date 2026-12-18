@@ -1,3 +1,2 @@
 (cram
- (applies_to run)
  (deps %{bin:texiq}))

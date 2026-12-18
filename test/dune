@@ -1,6 +1,12 @@
 (library
  (name integration_tests)
  (libraries core core_unix texiq)
- (inline_tests)
+ (inline_tests
+  (deps
+   (glob_files fixtures/*.info.in)))
  (preprocess
   (pps ppx_jane)))
+
+(cram
+ (applies_to cli)
+ (deps %{bin:texiq}))

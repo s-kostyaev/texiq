@@ -14,4 +14,8 @@ type error =
 
 (** Query a running Emacs through [emacsclient] and return its active
     [Info-directory-list] in Emacs precedence order. *)
-val directories : ?program:string -> unit -> (string list, error) Result.t
+val directories
+  :  ?program:string
+  -> ?timeout_sec:float
+  -> unit
+  -> (string list, error) Result.t

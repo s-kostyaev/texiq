@@ -4,6 +4,13 @@ set -eu
 binary=${1:?usage: scripts/smoke_test.sh BINARY [EXPECTED_VERSION]}
 expected_version=${2:-}
 
+if [ -z "$expected_version" ]; then
+  repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+  if [ -f "$repo_root/dune-project" ]; then
+    expected_version=$(sed -n 's/^(version \(.*\))$/\1/p' "$repo_root/dune-project")
+  fi
+fi
+
 if [ ! -x "$binary" ]; then
   echo "texiq smoke: binary is not executable: $binary" >&2
   exit 1

@@ -26,8 +26,16 @@ module Match : sig
   [@@deriving compare, equal, sexp_of]
 end
 
-type error = Invalid_regex of string [@@deriving sexp_of]
+type error =
+  | Invalid_regex of
+      { source : string
+      ; reason : string
+      }
+[@@deriving sexp_of]
 
+val max_matched_bytes : int
+val max_snippet_bytes : int
+val error_message : error -> string
 val validate : Pattern.t -> (unit, error) Result.t
 
 val manual

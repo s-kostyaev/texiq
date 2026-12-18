@@ -3,9 +3,16 @@
 ## Fast checks
 
 ```sh
+make check
+```
+
+Or run the underlying commands directly:
+
+```sh
 dune build
 dune runtest
 dune fmt
+scripts/smoke_test.sh _build/default/bin/main.exe
 git diff --check
 ```
 
@@ -55,11 +62,18 @@ scripts/differential_test.sh _build/default/bin/main.exe
 
 `dune runtest` includes black-box CLI checks for help/version output, text,
 raw text, JSON, JSONL, failure status, and byte-identical repeated queries.
-The reusable package smoke test verifies a built or installed executable:
+The reusable package smoke test verifies a built or installed executable and
+defaults to reading the expected version from `dune-project` (or accepts an
+explicit version argument):
 
 ```sh
-scripts/smoke_test.sh _build/default/bin/main.exe 1.1.0
+make smoke
+# or directly:
+scripts/smoke_test.sh _build/default/bin/main.exe
 ```
+
+Local release packaging (building the tarball, running the packaged-binary smoke
+test, and printing SHA-256) is automated by `scripts/package_release.sh v<VERSION>`.
 
 CI additionally installs `texiq.opam` into an opam switch, runs the smoke test
 against the installed executable, and compares exact node output with GNU

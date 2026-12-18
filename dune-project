@@ -1,6 +1,6 @@
 (lang dune 3.17)
 (name texiq)
-(version 1.1.0)
+(version 1.2.0)
 
 (package
  (name texiq)

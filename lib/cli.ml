@@ -13,12 +13,19 @@ let print_outcome (outcome : Engine.outcome) =
   if not (Int.equal outcome.exit_status 0) then Stdlib.exit outcome.exit_status
 ;;
 
+let usage_error ~hint message =
+  Diagnostic.create ~code:Usage ~severity:Error ~exit_class:Usage ~message ~hint ()
+  |> Diagnostic.render
+  |> eprintf "%s\n";
+  Stdlib.exit 1
+;;
+
 let command =
   Command.basic
     ~summary:"Query GNU Info manuals without reading entire contents"
     ~readme:(fun () ->
       "With no SCOPE, texiq queries the merged (dir)Top catalog. Use a manual name or \
-       explicit path to query one manual.")
+       explicit path (starting with /, ./, or ../) to query one manual.")
     (let%map_open.Command positional = anon (sequence ("SCOPE [QUERY]" %: string))
      and directories =
        flag
@@ -49,21 +56,24 @@ let command =
      in
      fun () ->
        if (not all_results) && max_results < 0
-       then (
-         eprintf "Error[E_USAGE]: --max-results must be non-negative\n";
-         Stdlib.exit 1);
+       then
+         usage_error
+           ~hint:"pass a non-negative integer to --max-results or use --all-results"
+           "--max-results must be non-negative";
        if raw_output && not (Render.equal_format format Render.Text)
-       then (
-         eprintf "Error[E_USAGE]: --raw-output requires --format text\n";
-         Stdlib.exit 1);
+       then
+         usage_error
+           ~hint:"omit --format or pass --format text when using --raw-output"
+           "--raw-output requires --format text";
        let scope, query =
          match positional with
          | [] -> None, None
          | [ scope ] -> Some scope, None
          | [ scope; query ] -> Some scope, Some query
          | _ ->
-           eprintf "Error[E_USAGE]: expected at most SCOPE and QUERY\n";
-           Stdlib.exit 1
+           usage_error
+             ~hint:"run texiq [OPTIONS] [SCOPE] [QUERY], quoting the query expression"
+             "expected at most SCOPE and QUERY"
        in
        let max_results = if all_results then None else Some max_results in
        Engine.execute
