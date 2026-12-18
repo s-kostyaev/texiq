@@ -2,12 +2,29 @@ open! Core
 
 module Code : sig
   type t =
-    | Invalid_info_path
+    | Usage
+    | Query_parse
+    | Query_typecheck
+    | Query_type
+    | Query_field
+    | Query_function
+    | Query_index
+    | Query_selector
+    | Query_argument
+    | Query_scope
+    | Search_pattern
+    | Node_not_found
     | Directory_not_found
     | Dir_file_not_found
-    | Dir_parse_error
+    | Catalog_empty
+    | Emacs_info
+    | Manual_resolve
+    | Io_error
+    | Limit_exceeded
     | Dir_entry_malformed
-    | Duplicate_dir_entry
+    | Info_parse
+    | Info_parse_warning
+    | Search_coverage
   [@@deriving compare, equal, sexp_of]
 
   val to_string : t -> string

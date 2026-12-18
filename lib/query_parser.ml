@@ -40,8 +40,21 @@ type token =
 [@@deriving sexp_of]
 
 let render_error { position; message; hint } =
-  let base = sprintf "Error[E_QUERY_PARSE] at byte %d: %s" position message in
-  Option.value_map hint ~default:base ~f:(fun hint -> base ^ "\nHint: " ^ hint)
+  let hint =
+    Option.value
+      hint
+      ~default:
+        "check query syntax and quote shell-sensitive characters, for example '.nodes | \
+         map(.name)'"
+  in
+  Diagnostic.create
+    ~code:Query_parse
+    ~severity:Error
+    ~exit_class:Usage
+    ~message:(sprintf "at byte %d: %s" position message)
+    ~hint
+    ()
+  |> Diagnostic.render
 ;;
 
 let lex input =

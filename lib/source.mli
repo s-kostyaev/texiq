@@ -21,6 +21,10 @@ type error =
       { requested : string
       ; searched : string list
       }
+  | Invalid_manual_path of
+      { requested : string
+      ; reason : string
+      }
   | Compression_error of Compression.error
   | Invalid_indirect_entry of
       { path : string
@@ -33,8 +37,27 @@ type error =
       }
 [@@deriving sexp_of]
 
-val resolve_path : directories:string list -> string -> (string, error) Result.t
-val load : ?max_bytes:int -> directories:string list -> string -> (t, error) Result.t
+val is_explicit_path : string -> bool
+val canonical_path : string -> string
+val resolve_explicit_path : string -> (string, error) Result.t
+val resolve_info_path : directories:string list -> string -> (string, error) Result.t
+
+val resolve_path
+  :  ?allow_explicit_path:bool
+  -> directories:string list
+  -> string
+  -> (string, error) Result.t
+
+val load_resolved_path : ?max_bytes:int -> string -> (t, error) Result.t
+
+val load
+  :  ?max_bytes:int
+  -> ?allow_explicit_path:bool
+  -> directories:string list
+  -> string
+  -> (t, error) Result.t
+
+val error_message : error -> string
 val manual : t -> Info_id.Manual.t
 val main_path : t -> string
 val parts : t -> Part.t list

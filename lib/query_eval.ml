@@ -1,5 +1,11 @@
 open! Core
 
+let query_error ~code ~hint message =
+  Diagnostic.create ~code ~severity:Error ~exit_class:Usage ~message ~hint ()
+  |> Diagnostic.render
+  |> Result.fail
+;;
+
 module Value = struct
   type t =
     | Null
@@ -16,12 +22,16 @@ module Value = struct
       (match List.Assoc.find fields ~equal:String.equal name with
        | Some value -> Ok value
        | None ->
-         Error
-           (sprintf
-              "Error[E_QUERY_FIELD]: unknown field %S; available fields: %s"
-              name
-              (fields |> List.map ~f:fst |> String.concat ~sep:", ")))
-    | _ -> Error (sprintf "Error[E_QUERY_TYPE]: field .%s requires an object" name)
+         let available = fields |> List.map ~f:fst |> String.concat ~sep:", " in
+         query_error
+           ~code:Query_field
+           ~hint:(sprintf "use one of the available fields: %s" available)
+           (sprintf "unknown field %S; available fields: %s" name available))
+    | _ ->
+      query_error
+        ~code:Query_type
+        ~hint:"apply field access to an object value or use map(.field) on a collection"
+        (sprintf "field .%s requires an object" name)
   ;;
 
   let rec to_yojson = function
@@ -67,14 +77,21 @@ and eval_call name arguments =
     match arguments with
     | [ Value.String left; String right ] -> Ok (Value.Bool (f left right))
     | _ ->
-      Error (sprintf "Error[E_QUERY_TYPE]: %s expects two string arguments" function_name)
+      query_error
+        ~code:Query_type
+        ~hint:(sprintf "pass two string values to %s(value, pattern)" function_name)
+        (sprintf "%s expects two string arguments" function_name)
   in
   match name with
   | "contains" ->
     string_pair name (fun value substring -> String.is_substring value ~substring)
   | "startswith" -> string_pair name (fun value prefix -> String.is_prefix value ~prefix)
   | "endswith" -> string_pair name (fun value suffix -> String.is_suffix value ~suffix)
-  | _ -> Error (sprintf "Error[E_QUERY_FUNCTION]: unknown function %S" name)
+  | _ ->
+    query_error
+      ~code:Query_function
+      ~hint:"supported expression functions are contains, startswith, and endswith"
+      (sprintf "unknown function %S" name)
 
 and compare_values operator left right =
   match operator with
@@ -90,9 +107,10 @@ and compare_values operator left right =
     in
     (match comparison with
      | None ->
-       Error
-         "Error[E_QUERY_TYPE]: ordered comparison requires operands of the same scalar \
-          type"
+       query_error
+         ~code:Query_type
+         ~hint:"compare two integers, two strings, or two booleans"
+         "ordered comparison requires operands of the same scalar type"
      | Some comparison ->
        Ok
          (match operator with
@@ -108,7 +126,11 @@ and eval_boolean_pair ~current ~operator left right =
   let%bind right = eval_expr ~current right in
   match left, right with
   | Value.Bool left, Bool right -> Ok (Value.Bool (operator left right))
-  | _ -> Error "Error[E_QUERY_TYPE]: 'and' and 'or' require boolean operands"
+  | _ ->
+    query_error
+      ~code:Query_type
+      ~hint:"use boolean comparisons or contains/startswith/endswith with 'and'/'or'"
+      "'and' and 'or' require boolean operands"
 ;;
 
 let normalize_index length index = if index < 0 then length + index else index
@@ -118,11 +140,22 @@ let apply_postfix value = function
   | Index index ->
     (match value with
      | Value.List values ->
-       let index = normalize_index (List.length values) index in
-       (match List.nth values index with
+       let normalized = normalize_index (List.length values) index in
+       (match List.nth values normalized with
         | Some value -> Ok value
-        | None -> Error (sprintf "Error[E_QUERY_INDEX]: index %d is out of bounds" index))
-     | _ -> Error "Error[E_QUERY_TYPE]: indexing requires a collection")
+        | None ->
+          query_error
+            ~code:Query_index
+            ~hint:
+              (sprintf
+                 "check collection size with .length (collection has %d item(s))"
+                 (List.length values))
+            (sprintf "index %d is out of bounds" index))
+     | _ ->
+       query_error
+         ~code:Query_type
+         ~hint:"apply [index] to a collection such as .nodes or .entries"
+         "indexing requires a collection")
   | Slice (start, finish) ->
     (match value with
      | Value.List values ->
@@ -135,14 +168,25 @@ let apply_postfix value = function
        let finish = boundary length finish in
        let slice_length = Int.max 0 (finish - start) in
        Ok (Value.List (List.slice values start (start + slice_length)))
-     | _ -> Error "Error[E_QUERY_TYPE]: slicing requires a collection")
+     | _ ->
+       query_error
+         ~code:Query_type
+         ~hint:"apply [start:end] to a collection such as .nodes or .entries"
+         "slicing requires a collection")
 ;;
 
 let builtin_selector ~current ~name =
   match name, current with
   | "length", Value.List values -> Some (Ok (Value.Int (List.length values)))
   | "length", String value -> Some (Ok (Value.Int (String.length value)))
-  | "length", Object fields -> Some (Ok (Value.Int (List.length fields)))
+  | "length", _ ->
+    Some
+      (query_error
+         ~code:Query_type
+         ~hint:
+           "select a collection or string first, for example .nodes | .length or \
+            .entries | .length"
+         ".length requires a collection or string")
   | _ -> None
 ;;
 
@@ -178,12 +222,21 @@ let apply_stage ~selector current = function
            match eval_expr ~current:value expression with
            | Ok (Value.Bool true) -> Some (Ok value)
            | Ok (Bool false) -> None
-           | Ok _ -> Some (Error "Error[E_QUERY_TYPE]: filter expression must be boolean")
+           | Ok _ ->
+             Some
+               (query_error
+                  ~code:Query_type
+                  ~hint:"use a comparison or contains/startswith/endswith in filter(...)"
+                  "filter expression must be boolean")
            | Error error -> Some (Error error))
          |> Result.all
        in
        Value.List kept
-     | _ -> Error "Error[E_QUERY_TYPE]: filter requires a collection")
+     | _ ->
+       query_error
+         ~code:Query_type
+         ~hint:"apply filter(...) immediately after a collection selector such as .nodes"
+         "filter requires a collection")
   | Map expression ->
     (match current with
      | Value.List values ->
@@ -191,7 +244,11 @@ let apply_stage ~selector current = function
          (List.map values ~f:(fun value -> eval_expr ~current:value expression)
           |> Result.all)
          ~f:(fun values -> Value.List values)
-     | _ -> Error "Error[E_QUERY_TYPE]: map requires a collection")
+     | _ ->
+       query_error
+         ~code:Query_type
+         ~hint:"apply map(...) immediately after a collection selector such as .entries"
+         "map requires a collection")
 ;;
 
 let run ~selector ~initial query =

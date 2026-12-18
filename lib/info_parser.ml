@@ -540,9 +540,13 @@ let encoding_of_contents contents =
 
 type tag_entry =
   | Node_tag of Info_id.Node.t * int
-  | Ref_tag of string * int
+  | Ref_tag of
+      { name : string
+      ; raw_name : string
+      ; offset : int
+      }
 
-let tag_entries contents =
+let tag_entries ~(decode_text : text_decoder) contents =
   let rec loop in_table entries = function
     | [] -> List.rev entries
     | line :: rest ->
@@ -558,14 +562,18 @@ let tag_entries contents =
           when String.Caseless.equal (String.strip kind) "Node"
                || String.Caseless.equal (String.strip kind) "Ref" ->
           (match String.rsplit2 entry ~on:'\127' with
-           | Some (name, offset) ->
-             let name = String.strip name in
+           | Some (raw_name, offset) ->
+             let raw_name = String.strip raw_name in
+             let decoded_name = decode_text raw_name |> fst |> String.strip in
              (match Int.of_string_opt (String.strip offset) with
               | None -> loop true entries rest
               | Some offset when String.Caseless.equal (String.strip kind) "Ref" ->
-                loop true (Ref_tag (name, offset) :: entries) rest
+                loop
+                  true
+                  (Ref_tag { name = decoded_name; raw_name; offset } :: entries)
+                  rest
               | Some offset ->
-                (match Info_id.Node.of_string name with
+                (match Info_id.Node.of_string (remove_del decoded_name) with
                  | Ok name -> loop true (Node_tag (name, offset) :: entries) rest
                  | Error _ -> loop true entries rest))
            | None -> loop true entries rest)
@@ -575,7 +583,7 @@ let tag_entries contents =
   loop false [] (String.split_lines contents)
 ;;
 
-let offset_diagnostics source nodes =
+let offset_diagnostics ~(decode_text : text_decoder) source nodes =
   let node_offsets =
     List.fold nodes ~init:String.Map.empty ~f:(fun offsets node ->
       Map.set
@@ -584,7 +592,7 @@ let offset_diagnostics source nodes =
         ~data:node.bytes.start)
   in
   List.concat_map source.Source.parts ~f:(fun part ->
-    List.filter_map (tag_entries part.contents) ~f:(function
+    List.filter_map (tag_entries ~decode_text part.contents) ~f:(function
       | Ref_tag _ -> None
       | Node_tag (node, expected) ->
         (match Map.find node_offsets (Info_id.Node.to_string node) with
@@ -635,16 +643,16 @@ let line_at_offset source ~source_path offset =
       if Char.equal char '\n' then count + 1 else count))
 ;;
 
-let attach_tag_anchors source nodes =
+let attach_tag_anchors ~(decode_text : text_decoder) source nodes =
   let refs =
     List.concat_map source.Source.parts ~f:(fun part ->
-      List.filter_map (tag_entries part.contents) ~f:(function
+      List.filter_map (tag_entries ~decode_text part.contents) ~f:(function
         | Node_tag _ -> None
-        | Ref_tag (name, offset) -> Some (part.path, name, offset)))
+        | Ref_tag { name; raw_name; offset } -> Some (part.path, name, raw_name, offset)))
   in
   let seen = String.Hash_set.create () in
   let duplicates, refs =
-    List.fold refs ~init:([], []) ~f:(fun (duplicates, refs) ((_, name, _) as ref_) ->
+    List.fold refs ~init:([], []) ~f:(fun (duplicates, refs) ((_, name, _, _) as ref_) ->
       if Hash_set.mem seen name
       then Manual.Diagnostic.Duplicate_tag_identifier { name } :: duplicates, refs
       else (
@@ -655,7 +663,7 @@ let attach_tag_anchors source nodes =
     List.fold
       (List.rev refs)
       ~init:(String.Map.empty, [])
-      ~f:(fun (by_node, missing) (source_path, name, expected) ->
+      ~f:(fun (by_node, missing) (source_path, name, raw_name, expected) ->
         let find_node offset =
           List.find nodes ~f:(fun (node : Manual.Node.t) ->
             offset >= node.bytes.start && offset < node.bytes.end_)
@@ -665,9 +673,11 @@ let attach_tag_anchors source nodes =
         let actual =
           if expected_verified
           then Some expected
-          else
-            recovered_ref_offset source ~name ~expected ~is_valid:(fun offset ->
-              Option.is_some (find_node offset))
+          else (
+            let is_valid offset = Option.is_some (find_node offset) in
+            Option.first_some
+              (recovered_ref_offset source ~name:raw_name ~expected ~is_valid)
+              (recovered_ref_offset source ~name ~expected ~is_valid))
         in
         let actual, node = actual, Option.bind actual ~f:find_node in
         match actual, node with
@@ -723,9 +733,9 @@ let parse (source : Source.t) =
   match nodes with
   | [] -> Error (No_nodes { source_path = source.main_path })
   | _ ->
-    let nodes, anchor_diagnostics = attach_tag_anchors source nodes in
+    let nodes, anchor_diagnostics = attach_tag_anchors ~decode_text source nodes in
     let diagnostics =
-      diagnostics @ offset_diagnostics source nodes @ anchor_diagnostics
+      diagnostics @ offset_diagnostics ~decode_text source nodes @ anchor_diagnostics
     in
     let diagnostics =
       match unsupported_encoding with
@@ -919,4 +929,45 @@ let%expect_test "bad ref offsets recover to an exact node and line" =
     ((Ref_offset_mismatch (source_path fixture.info) (name fixture-anchor)
       (expected 9999) (actual 49)))
     |}]
+;;
+
+let%expect_test
+    "Latin-1 Tag Table nodes and refs decode symmetrically without false diagnostics"
+  =
+  let preamble = "Local Variables:\ncoding: latin-1\nEnd:\n" in
+  let top_start = String.length preamble in
+  let top_node =
+    "\031\nFile: fixture.info, Node: Top, Next: Caf\233, Up: (dir)\nTop.\n"
+  in
+  let cafe_start = top_start + String.length top_node in
+  let cafe_node =
+    "\031\nFile: fixture.info, Node: Caf\233, Prev: Top, Up: Top\nBody with r\233f.\n"
+  in
+  let body = preamble ^ top_node ^ cafe_node in
+  let ref_offset = String.substr_index_exn body ~pattern:"r\233f" in
+  let contents =
+    body
+    ^ sprintf
+        "\031\n\
+         Tag Table:\n\
+         Node: Top\127%d\n\
+         Node: Caf\233\127%d\n\
+         Ref: r\233f\127%d\n\
+         \031\n\
+         End Tag Table\n"
+        top_start
+        cafe_start
+        ref_offset
+  in
+  let manual = parse_fixture_exn contents in
+  printf
+    "nodes=%s anchors=%s diagnostics=%d\n"
+    (Manual.nodes manual
+     |> List.map ~f:(fun node -> Info_id.Node.to_string (Manual.Node.name node))
+     |> String.concat ~sep:",")
+    (Manual.anchors manual
+     |> List.map ~f:(fun anchor -> anchor.name)
+     |> String.concat ~sep:",")
+    (List.length (Manual.diagnostics manual));
+  [%expect {| nodes=Top,Café anchors=réf diagnostics=0 |}]
 ;;
