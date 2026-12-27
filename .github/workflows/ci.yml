@@ -63,7 +63,7 @@ jobs:
           opam install . --deps-only --with-test --yes
       - name: Build and install the opam package
         run: opam install . --with-test --yes
-      - run: sudo apt-get update && sudo apt-get install --yes texinfo
+      - run: sudo apt-get update && sudo apt-get install --yes texinfo info
       - name: Smoke-test the installed executable
         run: |
           VERSION=$(sed -n 's/^(version \(.*\))$/\1/p' dune-project)
