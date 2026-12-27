@@ -39,8 +39,10 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: ocaml/opam:ubuntu-24.04-ocaml-5.4
+      options: --user root
     env:
       OPAMROOT: /home/opam/.opam
+      OPAMROOTISOK: "true"
       OPAMYES: "true"
       OPAMCOLOR: always
     steps:
@@ -71,8 +73,10 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: ocaml/opam:ubuntu-24.04-ocaml-5.4
+      options: --user root
     env:
       OPAMROOT: /home/opam/.opam
+      OPAMROOTISOK: "true"
       OPAMYES: "true"
       OPAMCOLOR: always
     steps:
