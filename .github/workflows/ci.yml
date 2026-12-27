@@ -47,6 +47,8 @@ jobs:
       OPAMCOLOR: always
     steps:
       - uses: actions/checkout@v7
+      - name: Mark workspace as safe git directory
+        run: git config --global --add safe.directory "$PWD"
       - name: Cache opam switch
         id: opam-cache
         uses: actions/cache@v4
@@ -81,6 +83,8 @@ jobs:
       OPAMCOLOR: always
     steps:
       - uses: actions/checkout@v7
+      - name: Mark workspace as safe git directory
+        run: git config --global --add safe.directory "$PWD"
       - name: Cache opam switch
         id: opam-cache
         uses: actions/cache@v4
