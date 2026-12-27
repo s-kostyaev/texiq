@@ -18,23 +18,52 @@ jobs:
       - uses: ocaml/setup-ocaml@v3.6.1
         with:
           ocaml-compiler: ${{ matrix.ocaml-compiler }}
-          dune-cache: true
-      - run: opam install . --deps-only --with-test
+      - name: Cache opam switch
+        id: opam-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.opam
+            _opam
+          key: ${{ runner.os }}-opam-${{ matrix.ocaml-compiler }}-${{ hashFiles('texiq.opam', 'dune-project') }}
+          restore-keys: |
+            ${{ runner.os }}-opam-${{ matrix.ocaml-compiler }}-
+      - name: Install dependencies
+        if: steps.opam-cache.outputs.cache-hit != 'true'
+        run: opam install . --deps-only --with-test --yes
       - run: opam exec -- dune build @all
       - run: opam exec -- dune runtest
       - run: opam lint texiq.opam
 
   package:
     runs-on: ubuntu-latest
+    container:
+      image: ocaml/opam:ubuntu-24.04-ocaml-5.4
+      options: --user root
+    env:
+      OPAMROOT: /home/opam/.opam
+      OPAMROOTISOK: "true"
+      OPAMYES: "true"
+      OPAMCOLOR: always
     steps:
       - uses: actions/checkout@v7
-      - uses: ocaml/setup-ocaml@v3.6.1
+      - name: Mark workspace as safe git directory
+        run: git config --global --add safe.directory "$PWD"
+      - name: Cache opam switch
+        id: opam-cache
+        uses: actions/cache@v4
         with:
-          ocaml-compiler: 5.4.1
-          dune-cache: true
+          path: /home/opam/.opam
+          key: opam-ubuntu-24.04-5.4-${{ hashFiles('texiq.opam', 'dune-project') }}
+      - name: Install dependencies
+        if: steps.opam-cache.outputs.cache-hit != 'true'
+        run: |
+          opam repo set-url default https://opam.ocaml.org
+          opam update
+          opam install . --deps-only --with-test --yes
       - name: Build and install the opam package
         run: opam install . --with-test --yes
-      - run: sudo apt-get update && sudo apt-get install --yes texinfo
+      - run: sudo apt-get update && sudo apt-get install --yes texinfo info
       - name: Smoke-test the installed executable
         run: |
           VERSION=$(sed -n 's/^(version \(.*\))$/\1/p' dune-project)
@@ -44,11 +73,29 @@ jobs:
 
   formatting:
     runs-on: ubuntu-latest
+    container:
+      image: ocaml/opam:ubuntu-24.04-ocaml-5.4
+      options: --user root
+    env:
+      OPAMROOT: /home/opam/.opam
+      OPAMROOTISOK: "true"
+      OPAMYES: "true"
+      OPAMCOLOR: always
     steps:
       - uses: actions/checkout@v7
-      - uses: ocaml/setup-ocaml@v3.6.1
+      - name: Mark workspace as safe git directory
+        run: git config --global --add safe.directory "$PWD"
+      - name: Cache opam switch
+        id: opam-cache
+        uses: actions/cache@v4
         with:
-          ocaml-compiler: 5.4.1
-      - run: opam install ocamlformat
+          path: /home/opam/.opam
+          key: opam-ubuntu-24.04-5.4-fmt-${{ hashFiles('.ocamlformat', 'dune-project') }}
+      - name: Install dune and ocamlformat
+        if: steps.opam-cache.outputs.cache-hit != 'true'
+        run: |
+          opam repo set-url default https://opam.ocaml.org
+          opam update
+          opam install dune ocamlformat --yes
       - run: opam exec -- dune fmt --preview
       - run: git diff --exit-code
