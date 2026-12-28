@@ -20,7 +20,7 @@ jobs:
           ocaml-compiler: ${{ matrix.ocaml-compiler }}
       - name: Cache opam switch
         id: opam-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.opam
@@ -51,7 +51,7 @@ jobs:
         run: git config --global --add safe.directory "$PWD"
       - name: Cache opam switch
         id: opam-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /home/opam/.opam
           key: opam-ubuntu-24.04-5.4-${{ hashFiles('texiq.opam', 'dune-project') }}
@@ -87,7 +87,7 @@ jobs:
         run: git config --global --add safe.directory "$PWD"
       - name: Cache opam switch
         id: opam-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /home/opam/.opam
           key: opam-ubuntu-24.04-5.4-fmt-${{ hashFiles('.ocamlformat', 'dune-project') }}
