@@ -48,6 +48,8 @@ rendering pipeline. The product contract is in [docs/PRD.md](docs/PRD.md), the d
 brew install s-kostyaev/tap/texiq
 ```
 
+The bundled agent skill is installed at `$(brew --prefix)/share/texiq/skills/texiq`.
+
 ### Prebuilt binaries (GitHub Releases, no OCaml required)
 
 Download the archive for your platform (`macos-arm64` or `linux-x86_64`) from
@@ -57,6 +59,8 @@ Download the archive for your platform (`macos-arm64` or `linux-x86_64`) from
 tar -xzf texiq-macos-arm64.tar.gz
 install -m 755 texiq /usr/local/bin/texiq
 ```
+
+Each archive also includes the agent skill under `share/texiq/skills/texiq`.
 
 ### Build from source
 

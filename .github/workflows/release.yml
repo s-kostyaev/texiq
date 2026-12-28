@@ -47,14 +47,16 @@ jobs:
       - run: opam exec -- dune build bin/main.exe
       - name: Package binary
         run: |
-          mkdir dist
+          mkdir -p dist/share/texiq/skills
           cp _build/default/bin/main.exe dist/texiq
           chmod +x dist/texiq
-          tar -C dist -czf ${{ matrix.artifact }}.tar.gz texiq
+          cp -RL skills/texiq dist/share/texiq/skills/texiq
+          tar -C dist -czf ${{ matrix.artifact }}.tar.gz texiq share
       - name: Smoke-test packaged binary
         run: |
           mkdir dist/smoke
           tar -C dist/smoke -xzf ${{ matrix.artifact }}.tar.gz
+          test -f dist/smoke/share/texiq/skills/texiq/SKILL.md
           scripts/smoke_test.sh dist/smoke/texiq "${GITHUB_REF_NAME#v}"
       - uses: actions/upload-artifact@v7.0.1
         with:
