@@ -1,5 +1,5 @@
   $ texiq -version
-  1.2.0
+  1.2.1
 
   $ texiq --help | sed -n '1p'
   Query GNU Info manuals without reading entire contents
