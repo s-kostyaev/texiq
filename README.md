@@ -40,6 +40,32 @@ rendering pipeline. The product contract is in [docs/PRD.md](docs/PRD.md), the d
 - `ocamlformat` with the `janestreet` profile;
 - explicit module interfaces and typed boundary errors.
 
+## Installation
+
+### Homebrew (macOS & Linux, no OCaml required)
+
+```sh
+brew install s-kostyaev/tap/texiq
+```
+
+### Prebuilt binaries (GitHub Releases, no OCaml required)
+
+Download the archive for your platform (`macos-arm64` or `linux-x86_64`) from
+[GitHub Releases](https://github.com/s-kostyaev/texiq/releases/latest):
+
+```sh
+tar -xzf texiq-macos-arm64.tar.gz
+install -m 755 texiq /usr/local/bin/texiq
+```
+
+### Build from source
+
+```sh
+opam install . --deps-only
+dune build -p texiq
+dune install
+```
+
 ## Development
 
 ```sh
@@ -47,14 +73,6 @@ dune build
 dune runtest
 dune fmt
 dune exec bench/benchmark_check.exe -- -nodes 5000 -iterations 5
-```
-
-Install from a checkout with:
-
-```sh
-opam install . --deps-only
-dune build -p texiq
-dune install
 ```
 
 ## Agent skill
