@@ -19,4 +19,9 @@ lint-ast:
 
 check: build test smoke
 	dune fmt --preview
+	@if command -v ast-grep >/dev/null 2>&1; then \
+		$(MAKE) lint-ast; \
+	else \
+		echo "Skipping lint-ast (ast-grep not installed)"; \
+	fi
 	git diff --check

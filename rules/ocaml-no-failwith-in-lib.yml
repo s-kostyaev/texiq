@@ -11,14 +11,14 @@ ignores:
   - '**/bin/**'
 message: Avoid untyped failwith/invalid_arg exceptions in lib/; return a typed error instead.
 note: >-
-  texiq/AGENTS.md & docs/ARCHITECTURE.md: Keep failures typed at module boundaries
-  (`Result.t` / `Or_error.t` / `Diagnostic.t`) and render errors at the CLI edge.
-  Inline `let%test`, `let%test_unit`, and `let%expect_test` blocks are excluded
-  automatically by AST structure.
+  Return a typed `Result.t` / `Or_error.t` / domain diagnostic error across
+  library boundaries instead of raising untyped `failwith` or `invalid_arg`.
+  Inline `let%test`, `let%test_unit`, and `let%expect_test` blocks are
+  automatically excluded by AST structure.
 rule:
   all:
     - kind: value_path
-    - regex: '^((Core|Stdlib)\.)?(failwith|invalid_arg)$'
+    - regex: '^(?:(?:Base|Core|Stdlib)\.)?(?:failwith|invalid_arg)$'
     - not:
         inside:
           kind: value_definition
