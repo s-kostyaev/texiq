@@ -1,0 +1,20 @@
+id: ocaml-pure-parsers
+valid:
+  - |
+    open! Core
+    let normalize name = String.strip name |> String.lowercase
+  - |
+    let parse_lines text = String.split_lines text |> List.map ~f:String.strip
+invalid:
+  - |
+    let read_manual path = In_channel.read_all path
+  - |
+    let write_debug path data = Out_channel.write_all path ~data
+  - |
+    let exists path = Stdlib.Sys.file_exists path
+  - |
+    let now () = Core_unix.gettimeofday ()
+  - |
+    let real path = Filename_unix.realpath path
+  - |
+    let stat path = Unix.stat path

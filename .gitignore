@@ -4,3 +4,4 @@
 *.merlin
 /.direnv/
 /.envrc
+/.ast-grep/

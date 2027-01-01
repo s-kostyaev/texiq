@@ -1,0 +1,17 @@
+id: ocaml-forbid-unsafe-primitives
+valid:
+  - |
+    let run_emacs ~prog ~args ~env = Core_unix.create_process_env ~prog ~args ~env ()
+  - |
+    let coerce = function `Int n -> n | `Str s -> Int.of_string s
+invalid:
+  - |
+    let cast x = Obj.magic x
+  - |
+    let cast2 x = Stdlib.Obj.magic x
+  - |
+    let run_sh cmd = Sys.command cmd
+  - |
+    let run_sh2 cmd = Stdlib.Sys.command cmd
+  - |
+    let run_sh3 cmd = Unix.system cmd

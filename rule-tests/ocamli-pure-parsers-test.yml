@@ -1,0 +1,11 @@
+id: ocamli-pure-parsers
+valid:
+  - |
+    open! Core
+    type t [@@deriving sexp_of, compare, equal]
+    val parse : string -> (t, string) Result.t
+invalid:
+  - |
+    val read_fd : Core_unix.File_descr.t -> string
+  - |
+    val dump : Out_channel.t -> unit

@@ -1,0 +1,43 @@
+id: ocamli-pure-parsers
+language: ocamli
+severity: error
+files:
+  - 'lib/catalog.mli'
+  - '**/lib/catalog.mli'
+  - 'lib/diagnostic.mli'
+  - '**/lib/diagnostic.mli'
+  - 'lib/dir_parser.mli'
+  - '**/lib/dir_parser.mli'
+  - 'lib/graph.mli'
+  - '**/lib/graph.mli'
+  - 'lib/info_id.mli'
+  - '**/lib/info_id.mli'
+  - 'lib/info_parser.mli'
+  - '**/lib/info_parser.mli'
+  - 'lib/manual.mli'
+  - '**/lib/manual.mli'
+  - 'lib/query_ast.mli'
+  - '**/lib/query_ast.mli'
+  - 'lib/query_eval.mli'
+  - '**/lib/query_eval.mli'
+  - 'lib/query_parser.mli'
+  - '**/lib/query_parser.mli'
+  - 'lib/query_typecheck.mli'
+  - '**/lib/query_typecheck.mli'
+  - 'lib/render.mli'
+  - '**/lib/render.mli'
+  - 'lib/search.mli'
+  - '**/lib/search.mli'
+message: Forbidden impure OS or I/O module reference in a pure texiq interface (.mli).
+note: >-
+  texiq/docs/ARCHITECTURE.md & AGENTS.md: Pure parser, graph, diagnostic, query,
+  search, and rendering interfaces must not leak `Core_unix`, `Unix`, `Sys`, or
+  channel types.
+rule:
+  all:
+    - kind: module_name
+    - regex: '^(Core_unix|Filename_unix|Signal_unix|Command_unix|Sys_unix|Unix|Sys|In_channel|Out_channel)$'
+    - inside:
+        any:
+          - kind: module_path
+          - kind: extended_module_path
