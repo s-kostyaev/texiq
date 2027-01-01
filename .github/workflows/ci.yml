@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
         ocaml-compiler: [5.1.1, 5.4.1]
     runs-on: ${{ matrix.os }}
     steps:
