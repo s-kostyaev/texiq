@@ -1,0 +1,11 @@
+id: ocaml-forbid-unsafe-primitives
+language: ocaml
+severity: error
+message: Avoid unsafe primitives Obj.magic, Sys.command, and Unix.system.
+note: >-
+  `Obj.magic` bypasses OCaml's type system; `Sys.command`/`Unix.system` invoke a shell
+  with string interpolation risk. Use typed variants/records and bounded
+  `Core_unix.create_process_env` with explicit `~prog` + `~args` instead.
+rule:
+  kind: value_path
+  regex: '^(Stdlib\.)?(Obj\.magic|Sys\.command|Unix\.system)$'

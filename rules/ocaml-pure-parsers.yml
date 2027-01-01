@@ -1,0 +1,45 @@
+id: ocaml-pure-parsers
+language: ocaml
+severity: error
+files:
+  - 'lib/catalog.ml'
+  - '**/lib/catalog.ml'
+  - 'lib/diagnostic.ml'
+  - '**/lib/diagnostic.ml'
+  - 'lib/dir_parser.ml'
+  - '**/lib/dir_parser.ml'
+  - 'lib/graph.ml'
+  - '**/lib/graph.ml'
+  - 'lib/info_id.ml'
+  - '**/lib/info_id.ml'
+  - 'lib/info_parser.ml'
+  - '**/lib/info_parser.ml'
+  - 'lib/manual.ml'
+  - '**/lib/manual.ml'
+  - 'lib/query_ast.ml'
+  - '**/lib/query_ast.ml'
+  - 'lib/query_eval.ml'
+  - '**/lib/query_eval.ml'
+  - 'lib/query_parser.ml'
+  - '**/lib/query_parser.ml'
+  - 'lib/query_typecheck.ml'
+  - '**/lib/query_typecheck.ml'
+  - 'lib/render.ml'
+  - '**/lib/render.ml'
+  - 'lib/search.ml'
+  - '**/lib/search.ml'
+message: Forbidden impure OS or I/O module reference in a pure texiq parser/domain module.
+note: >-
+  texiq/docs/ARCHITECTURE.md & AGENTS.md: Keep parsing, domain modeling, graph
+  projection, query evaluation, search, and rendering pure over immutable values.
+  Isolate filesystem, environment, and process effects in resolver/loader/CLI
+  boundaries (`source.ml`, `info_path.ml`, `compression.ml`, `emacs_info.ml`,
+  `engine.ml`, `cli.ml`).
+rule:
+  all:
+    - kind: module_name
+    - regex: '^(Core_unix|Filename_unix|Signal_unix|Command_unix|Sys_unix|Unix|Sys|In_channel|Out_channel)$'
+    - inside:
+        any:
+          - kind: module_path
+          - kind: extended_module_path
