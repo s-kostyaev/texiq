@@ -10,19 +10,23 @@ valid:
       | Error _ -> ()
       | Ok _ -> failwith "expected error"
   - |
-    let%test "inline unit test" =
+    let%test "inline test" =
       match parse "" with
       | Error _ -> true
       | Ok _ -> failwith "expected error"
   - |
-    let%test_unit "inline test_unit" =
-      if false then invalid_arg "unreachable"
+    let%test_unit "inline test unit" =
+      match parse "" with
+      | Error _ -> ()
+      | Ok _ -> invalid_arg "expected error"
 invalid:
   - |
     let parse s = if String.is_empty s then failwith "empty" else s
   - |
     let check n = if n < 0 then invalid_arg "negative" else n
   - |
-    let boom () = Core.failwith "unexpected"
+    let boom_base () = Base.failwith "unexpected"
   - |
-    let boom2 () = Stdlib.invalid_arg "bad"
+    let boom_core () = Core.failwith "unexpected"
+  - |
+    let boom_stdlib () = Stdlib.invalid_arg "unexpected"
